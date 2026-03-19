@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Escape Room Schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #141416;
+    --surface2: #1c1c20;
+    --surface3: #222228;
+    --border: #2a2a30;
+    --accent: #e8c84a;
+    --accent2: #e8784a;
+    --danger: #e84a4a;
+    --success: #4ae87a;
+    --morning: #4a9ee8;
+    --afternoon: #b84ae8;
+    --text: #e8e8ec;
+    --muted: #7a7a88;
+    --loc-R: #e84a6a;
+    --loc-M: #4ae87a;
+    --loc-V: #4ab8e8;
+    --loc-D: #e8944a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ═══════ ADMIN APP ═══════ */
+  #admin-app { position: relative; z-index: 1; display: block; }
+
+  .admin-topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 54px;
+  }
+  .admin-topbar-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-right: 24px;
+  }
+  .admin-topbar-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent);
+    border: 1px solid rgba(232,200,74,0.4);
+    padding: 2px 8px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-right: auto;
+  }
+  .topbar-nav {
+    display: flex; gap: 2px;
+  }
+  .topbar-nav-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    padding: 8px 16px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .topbar-nav-btn:hover { color: var(--text); }
+  .topbar-nav-btn.active { color: var(--accent); }
+  .topbar-nav-btn.active::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent);
+  }
+  .logout-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    margin-left: 16px;
+  }
+  .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  .admin-content { max-width: 1400px; margin: 0 auto; padding: 32px 28px 80px; }
+
+  /* PAGE SECTIONS */
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+
+  .page-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .page-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 28px;
+  }
+
+  /* ═══════ WEEKEND SELECTOR BAR ═══════ */
+  .weekend-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .weekend-bar-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-right: 4px;
+  }
+  .weekend-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    transition: all 0.15s;
+  }
+  .weekend-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .weekend-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(232,200,74,0.06); }
+
+  /* ═══════ PEOPLE PRIORITY ═══════ */
+  .priority-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 768px) { .priority-grid { grid-template-columns: 1fr; } }
+
+  .priority-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+  }
+  .priority-panel-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .gm-list {
+    list-style: none;
+    min-height: 40px;
+  }
+  .gm-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    margin-bottom: 4px;
+    cursor: grab;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .gm-item:active { cursor: grabbing; }
+  .gm-item.dragging { opacity: 0.4; border-style: dashed; }
+  .gm-item.drag-over { border-color: var(--accent); background: rgba(232,200,74,0.06); }
+  .gm-item-rank {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    width: 20px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .gm-item-name {
+    font-weight: 500;
+    font-size: 0.88rem;
+    flex: 1;
+  }
+  .gm-item-avail {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  .gm-item-avail.avail-s { color: var(--success); }
+  .gm-item-avail.avail-x { color: var(--muted); opacity: 0.5; }
+  .gm-item-avail.avail-m { color: var(--morning); }
+  .gm-item-avail.avail-p { color: var(--afternoon); }
+  .drag-handle {
+    color: var(--muted);
+    font-size: 0.8rem;
+    flex-shrink: 0;
+    cursor: grab;
+  }
+
+  .panel-actions {
+    display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap;
+  }
+
+  /* ═══════ SCHEDULE BUILDER ═══════ */
+  .builder-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) { .builder-layout { grid-template-columns: 1fr; } }
+
+  .day-builder {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+  }
+  .day-builder-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.08em;
+    color: var(--text);
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .day-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  .room-builder {
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+  .room-builder-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .room-builder-header:hover { background: var(--surface3); }
+  .room-builder-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.06em;
+    flex: 1;
+  }
+  .room-builder-code {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+  }
+  .room-builder-collapse {
+    font-size: 0.7rem;
+    color: var(--muted);
+    transition: transform 0.2s;
+  }
+  .room-builder.collapsed .room-builder-collapse { transform: rotate(-90deg); }
+  .room-builder.collapsed .room-slots { display: none; }
+
+  .room-slots { padding: 8px 0; }
+  .slot-row {
+    display: grid;
+    grid-template-columns: 30px 52px 28px 1fr;
+    gap: 0;
+    align-items: center;
+    padding: 5px 14px;
+    border-bottom: 1px solid rgba(42,42,48,0.5);
+  }
+  .slot-row:last-child { border-bottom: none; }
+  .slot-row-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+  }
+  .slot-row-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text);
+  }
+  .slot-row-period {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    text-transform: uppercase;
+  }
+  .slot-row-period.M { color: var(--morning); }
+  .slot-row-period.A { color: var(--afternoon); }
+  .slot-row select {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    outline: none;
+    width: 100%;
+    letter-spacing: 0.04em;
+    transition: border-color 0.15s;
+  }
+  .slot-row select:focus { border-color: var(--accent); }
+  .slot-row select.assigned { border-color: rgba(74,232,122,0.3); color: var(--success); }
+  .slot-row select.unassigned { border-color: rgba(232,74,74,0.3); color: var(--danger); }
+
+  /* ═══════ BOOKING ROW ═══════ */
+  .booking-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 14px;
+    border-top: 1px solid rgba(42,42,48,0.5);
+    flex-wrap: wrap;
+  }
+  .booking-row-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-right: 2px;
+  }
+  .booking-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    padding: 2px 8px;
+    border: 1px solid rgba(232,120,74,0.3);
+    background: transparent;
+    color: var(--accent2);
+    cursor: pointer;
+    transition: all 0.12s;
+    letter-spacing: 0.04em;
+  }
+  .booking-chip.active { background: rgba(232,120,74,0.15); border-color: var(--accent2); }
+  .booking-chip:hover { border-color: var(--accent2); }
+
+  /* ═══════ BUILDER ACTIONS ═══════ */
+  .builder-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* ═══════ BUTTONS ═══════ */
+  .btn-primary {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    padding: 9px 26px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-secondary {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--text); color: var(--text); }
+  .btn-danger {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 8px 16px;
+    border: 1px solid rgba(232,74,74,0.4);
+    background: transparent;
+    color: var(--danger);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .btn-danger:hover { background: rgba(232,74,74,0.08); border-color: var(--danger); }
+  .btn-success {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    padding: 9px 26px;
+    background: var(--success);
+    color: var(--bg);
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-success:hover { opacity: 0.85; }
+
+  /* ═══════ PREVIEW ═══════ */
+  .preview-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    padding: 24px;
+    margin-top: 24px;
+    display: none;
+  }
+  .preview-panel.visible { display: block; }
+  .preview-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .preview-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 20px;
+  }
+  .preview-day-tabs {
+    display: flex; gap: 6px; margin-bottom: 16px;
+  }
+  .preview-tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 6px 16px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .preview-tab.active { border-color: var(--accent); color: var(--accent); background: rgba(232,200,74,0.06); }
+
+  .preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .preview-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 12px 14px;
+  }
+  .preview-card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .preview-slot {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 4px 0;
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid rgba(42,42,48,0.5);
+    align-items: center;
+  }
+  .preview-slot:last-child { border-bottom: none; }
+  .preview-slot-time { color: var(--muted); width: 40px; flex-shrink: 0; }
+  .preview-slot-gm { flex: 1; }
+  .preview-slot-gm.unassigned { color: var(--danger); }
+  .preview-slot-booked { color: var(--accent2); font-size: 0.55rem; }
+
+  .publish-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 20px;
+    padding: 16px 18px;
+    background: rgba(74,232,122,0.04);
+    border: 1px solid rgba(74,232,122,0.2);
+    flex-wrap: wrap;
+  }
+  .publish-info {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    flex: 1;
+  }
+
+  /* ═══════ STATUS MESSAGES ═══════ */
+  .status-msg {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 8px 14px;
+    border: 1px solid;
+    letter-spacing: 0.06em;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-msg.ok { color: var(--success); border-color: rgba(74,232,122,0.4); background: rgba(74,232,122,0.06); }
+  .status-msg.err { color: var(--danger); border-color: rgba(232,74,74,0.4); background: rgba(232,74,74,0.06); }
+  .status-msg.info { color: var(--accent); border-color: rgba(232,200,74,0.4); background: rgba(232,200,74,0.06); }
+
+  /* ═══════ ARCHIVE ═══════ */
+  .archive-list { display: flex; flex-direction: column; gap: 12px; }
+  .archive-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .archive-date {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    flex: 1;
+    min-width: 150px;
+  }
+  .archive-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  .archive-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    padding: 2px 8px;
+    border: 1px solid rgba(74,232,122,0.4);
+    color: var(--success);
+    letter-spacing: 0.08em;
+  }
+  .archive-status.draft {
+    border-color: rgba(232,200,74,0.3);
+    color: var(--accent);
+  }
+  .archive-actions { display: flex; gap: 8px; }
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+  .empty-state h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    opacity: 0.4;
+  }
+  .empty-state p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    opacity: 0.4;
+  }
+
+  .hidden { display: none !important; }
+  .sep { width: 1px; height: 20px; background: var(--border); }
+
+  /* ═══════ PERSONNEL ═══════ */
+  .personnel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  .personnel-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .personnel-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    flex: 1;
+  }
+  .cat-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    padding: 2px 8px;
+    border: 1px solid;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .cat-badge.fullTimer  { border-color: var(--accent); color: var(--accent); background: rgba(232,200,74,0.08); }
+  .cat-badge.admin      { border-color: var(--accent2); color: var(--accent2); background: rgba(232,120,74,0.08); }
+  .cat-badge.partTimer  { border-color: var(--morning); color: var(--morning); background: rgba(74,158,232,0.08); }
+  .cat-badge.student    { border-color: var(--border); color: var(--muted); }
+  .cat-select {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    outline: none;
+    letter-spacing: 0.04em;
+    transition: border-color 0.15s;
+  }
+  .cat-select:focus { border-color: var(--accent); }
+
+  /* builder slot filter buttons reuse .filter-toggle style */
+
+  /* ═══════ ROOM ACCESS ═══════ */
+  .filter-toggle {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .filter-toggle:hover { border-color: var(--text); color: var(--text); }
+  .filter-toggle.active { border-color: var(--accent); color: var(--accent); background: rgba(232,200,74,0.07); }
+
+  .rooms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 14px;
+  }
+  .room-access-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .room-access-header {
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .room-access-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: 0.06em;
+    flex: 1;
+  }
+  .room-access-code {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    padding: 2px 7px;
+    border: 1px solid;
+    letter-spacing: 0.08em;
+  }
+  .room-access-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+  .room-access-body {
+    padding: 10px 16px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .staff-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: all 0.12s;
+    user-select: none;
+    position: relative;
+  }
+  .staff-chip:hover { border-color: var(--accent); }
+  .staff-chip.certified {
+    border-color: rgba(74,232,122,0.5);
+    background: rgba(74,232,122,0.08);
+    color: var(--success);
+  }
+  .staff-chip.certified:hover { border-color: var(--danger); color: var(--danger); background: rgba(232,74,74,0.07); }
+  .staff-chip.special-badge::after {
+    content: '★';
+    font-size: 0.5rem;
+    margin-left: 4px;
+    color: var(--accent);
+    vertical-align: super;
+  }
+
+  /* by-staff view */
+  .staff-rooms-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+  }
+  .staff-rooms-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .staff-all-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    padding: 2px 6px;
+    border: 1px solid rgba(232,200,74,0.4);
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+  .room-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: all 0.12s;
+    user-select: none;
+  }
+  .room-chip:hover { border-color: var(--accent); }
+  .room-chip.certified {
+    border-color: rgba(74,232,122,0.5);
+    background: rgba(74,232,122,0.08);
+    color: var(--success);
+  }
+  .room-chip.certified:hover { border-color: var(--danger); color: var(--danger); background: rgba(232,74,74,0.07); }
+  /* ═══════ STAFF LOGINS ═══════ */
+  .logins-toolbar {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .logins-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .logins-table {
+    width: 100%; border-collapse: collapse;
+    font-family: 'DM Mono', monospace; font-size: 0.75rem;
+  }
+  .logins-table th {
+    text-align: left; padding: 10px 16px;
+    font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+    background: var(--surface2); font-weight: 400;
+  }
+  .logins-table td {
+    padding: 10px 16px; border-bottom: 1px solid rgba(42,42,48,0.6);
+    vertical-align: middle;
+  }
+  .logins-table tr:last-child td { border-bottom: none; }
+  .logins-table tr:hover td { background: rgba(255,255,255,0.015); }
+  .login-name-cell { font-weight: 500; font-size: 0.82rem; color: var(--text); }
+  .login-pin-cell {
+    font-family: 'DM Mono', monospace; letter-spacing: 0.2em;
+    color: var(--accent); font-size: 0.82rem;
+  }
+  .login-pin-cell.masked { color: var(--muted); letter-spacing: 0.1em; }
+  .pin-toggle {
+    background: none; border: none; cursor: pointer; color: var(--muted);
+    font-size: 0.7rem; margin-left: 8px; padding: 2px 6px;
+    transition: color 0.15s;
+  }
+  .pin-toggle:hover { color: var(--accent); }
+  .role-badge {
+    font-family: 'DM Mono', monospace; font-size: 0.58rem;
+    padding: 2px 8px; border: 1px solid; letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .role-badge.admin { border-color: rgba(232,200,74,0.5); color: var(--accent); background: rgba(232,200,74,0.07); }
+  .role-badge.staff { border-color: var(--border); color: var(--muted); }
+  .login-actions-cell { display: flex; gap: 6px; align-items: center; }
+  .btn-icon {
+    font-family: 'DM Mono', monospace; font-size: 0.62rem;
+    padding: 4px 10px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer;
+    letter-spacing: 0.06em; text-transform: uppercase; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-icon:hover { border-color: var(--text); color: var(--text); }
+  .btn-icon.promote { border-color: rgba(232,200,74,0.3); color: var(--accent); }
+  .btn-icon.promote:hover { background: rgba(232,200,74,0.08); border-color: var(--accent); }
+  .btn-icon.demote { border-color: rgba(232,120,74,0.3); color: var(--accent2); }
+  .btn-icon.demote:hover { background: rgba(232,120,74,0.08); border-color: var(--accent2); }
+  .btn-icon.delete:hover { border-color: var(--danger); color: var(--danger); }
+  .add-login-row {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    padding: 14px 16px; background: var(--surface2);
+    border-top: 1px solid var(--border); margin-top: 0;
+  }
+  .add-login-row input {
+    font-family: 'DM Mono', monospace; font-size: 0.75rem;
+    padding: 7px 12px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); outline: none;
+    letter-spacing: 0.06em; transition: border-color 0.15s;
+  }
+  .add-login-row input:focus { border-color: var(--accent); }
+  .add-login-row input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .logins-count {
+    font-family: 'DM Mono', monospace; font-size: 0.62rem;
+    color: var(--muted); letter-spacing: 0.08em; margin-left: auto;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ ADMIN APP ═══════════════════════════ -->
+<div id="admin-app">
+  <div class="admin-topbar">
+    <div class="admin-topbar-logo">Schedule Admin</div>
+    <div class="admin-topbar-badge">⚙ Admin Mode</div>
+    <div class="topbar-nav">
+      <button class="topbar-nav-btn active" onclick="showPage('builder')" id="nav-builder">Schedule Builder</button>
+      <button class="topbar-nav-btn" onclick="showPage('people')" id="nav-people">People &amp; Priority</button>
+      <button class="topbar-nav-btn" onclick="showPage('rooms')" id="nav-rooms">Room Access</button>
+      <button class="topbar-nav-btn" onclick="showPage('logins')" id="nav-logins">Staff Management</button>
+      <button class="topbar-nav-btn" onclick="showPage('archive')" id="nav-archive">Archive</button>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+
+  <div class="admin-content">
+
+    <!-- ─────────────────── BUILDER PAGE ─────────────────── -->
+    <div class="page-section active" id="page-builder">
+      <div class="page-title">Schedule Builder</div>
+      <div class="page-sub">Build the schedule for a weekend — assign GMs per slot and mark bookings</div>
+
+      <div class="weekend-bar">
+        <span class="weekend-bar-label">Weekend:</span>
+        <div id="builder-weekend-tabs"></div>
+        <span class="sep"></span>
+        <div id="builder-status" style="margin-left:4px"></div>
+      </div>
+
+      <div id="auto-compute-bar" style="margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn-secondary" onclick="autoCompute()">⚡ Auto-Compute Schedule</button>
+        <button class="btn-secondary" onclick="clearAll()">✕ Clear All</button>
+        <span style="font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--muted)">Auto-compute runs the scheduler algorithm using current people &amp; availability settings</span>
+        <div class="sep"></div>
+        <span style="font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em">Show:</span>
+        <button class="filter-toggle active" id="slot-filter-all"      onclick="setSlotFilter('all',this)">All Slots</button>
+        <button class="filter-toggle"        id="slot-filter-booked"   onclick="setSlotFilter('booked',this)">Booked Only</button>
+        <button class="filter-toggle"        id="slot-filter-unbooked" onclick="setSlotFilter('unbooked',this)">Unbooked Only</button>
+      </div>
+
+      <div class="builder-layout" id="builder-layout"></div>
+
+      <div class="builder-actions">
+        <button class="btn-primary" onclick="showPreview()">Preview Schedule</button>
+        <span id="builder-msg" style="display:none" class="status-msg"></span>
+      </div>
+
+      <div class="preview-panel" id="preview-panel">
+        <div class="preview-title">Preview — <span id="preview-weekend-label"></span></div>
+        <div class="preview-sub">Review the schedule before publishing. This is what employees will see.</div>
+        <div class="preview-day-tabs">
+          <button class="preview-tab active" onclick="setPreviewDay(0,this)">Saturday</button>
+          <button class="preview-tab" onclick="setPreviewDay(1,this)">Sunday</button>
+        </div>
+        <div class="preview-grid" id="preview-grid"></div>
+        <div class="publish-bar">
+          <div class="publish-info">
+            Once published, this schedule will be visible to everyone on the main schedule page for the selected weekend.
+          </div>
+          <button class="btn-success" onclick="publishSchedule()">✓ Publish Schedule</button>
+          <button class="btn-secondary" onclick="closePreview()">Back to Edit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────── PEOPLE PAGE ─────────────────── -->
+    <div class="page-section" id="page-people">
+      <div class="page-title">People &amp; Priority</div>
+      <div class="page-sub">Drag to reorder — position determines scheduling priority (top = highest priority)</div>
+
+      <div class="weekend-bar" style="margin-bottom:20px">
+        <span class="weekend-bar-label">Editing availability for:</span>
+        <div id="people-weekend-tabs"></div>
+      </div>
+
+      <div class="priority-grid">
+        <div class="priority-panel">
+          <div class="priority-panel-title">Saturday Priority Order</div>
+          <ul class="gm-list" id="sat-priority-list" data-day="0"></ul>
+        </div>
+        <div class="priority-panel">
+          <div class="priority-panel-title">Sunday Priority Order</div>
+          <ul class="gm-list" id="sun-priority-list" data-day="1"></ul>
+        </div>
+      </div>
+
+      <div class="panel-actions" style="margin-top:16px">
+        <button class="btn-primary" onclick="savePriority()">Save Priority Order</button>
+        <button class="btn-secondary" onclick="resetPriority()">Reset to Default</button>
+        <span id="people-msg" style="display:none" class="status-msg"></span>
+      </div>
+    </div>
+
+    <!-- ─────────────────── ROOM ACCESS PAGE ─────────────────── -->
+    <div class="page-section" id="page-rooms">
+      <div class="page-title">Room Access</div>
+      <div class="page-sub">Manage which staff members are certified to run each room</div>
+
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center">
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="rooms-view-toggle">
+          <button class="filter-toggle active" id="view-by-room" onclick="setRoomsView('room',this)">View by Room</button>
+          <button class="filter-toggle" id="view-by-staff" onclick="setRoomsView('staff',this)">View by Staff</button>
+        </div>
+        <div class="sep"></div>
+        <input id="rooms-search" type="text" placeholder="Search name or room…"
+          style="font-family:'DM Mono',monospace;font-size:0.72rem;padding:6px 12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);outline:none;width:200px;letter-spacing:0.04em"
+          oninput="renderRoomsPage()" />
+        <button class="btn-secondary" onclick="resetRoomAccess()">Reset to Defaults</button>
+        <button class="btn-primary" onclick="saveRoomAccess()">Save Changes</button>
+        <span id="rooms-msg" style="display:none" class="status-msg"></span>
+      </div>
+
+      <div id="rooms-panel"></div>
+    </div>
+
+    <!-- ─────────────────── STAFF MANAGEMENT PAGE ─────────────────── -->
+    <div class="page-section" id="page-logins">
+      <div class="page-title">Staff Management</div>
+      <div class="page-sub">Manage logins, PINs, roles and personnel categories</div>
+
+      <!-- ── Logins section ── -->
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:0.08em;color:var(--accent);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Logins &amp; PINs</div>
+
+      <div class="logins-toolbar">
+        <button class="btn-primary" onclick="addAllStaff()">+ Add All Staff</button>
+        <button class="btn-secondary" onclick="regenAllPins()">↺ Regenerate All PINs</button>
+        <span id="logins-msg" style="display:none" class="status-msg"></span>
+        <span class="logins-count" id="logins-count"></span>
+      </div>
+
+      <div class="logins-table-wrap" style="margin-bottom:40px">
+        <table class="logins-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>PIN</th>
+              <th>Role</th>
+              <th>Category</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="logins-tbody"></tbody>
+        </table>
+        <div class="add-login-row">
+          <input type="text" id="new-login-name" placeholder="Name" style="width:160px" />
+          <input type="text" id="new-login-pin" placeholder="PIN (5 digits)" maxlength="5" style="width:130px"
+            oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,5)" />
+          <button class="btn-primary" onclick="addLogin()">+ Add</button>
+          <button class="btn-secondary" onclick="document.getElementById('new-login-pin').value=genPin()">Generate PIN</button>
+        </div>
+      </div>
+
+      <!-- ── Personnel categories section removed — managed via table above ── -->
+    </div>
+
+    <!-- ─────────────────── ARCHIVE PAGE ─────────────────── -->
+    <div class="page-section" id="page-archive">
+      <div class="page-title">Archive</div>
+      <div class="page-sub">All saved and published schedules</div>
+      <div class="archive-list" id="archive-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════
+
+const ROOMS_BY_PRIORITY_DEFAULT = ["C2","H","B","W","R","M","P","K","N","C"];
+
+const ROOM_FULL = {
+  H:"Haunted Hotel", C:"The Crypt", K:"Kidnapped",
+  B:"The Bailiff", M:"Morgue",
+  W:"The Watchers", P:"Panic Room", N:"Narcos",
+  C2:"Circus", R:"The Ritual"
+};
+const ROOM_LOC = { H:"R",C:"R",K:"R",B:"M",M:"M",W:"V",P:"V",N:"V",C2:"D",R:"D" };
+
+const ALL_SLOTS_RAW = [
+  ["B","10:00"],["C2","10:05"],["R","10:20"],["M","10:30"],["W","10:40"],
+  ["H","10:45"],["P","10:55"],["C","11:00"],["N","11:10"],["K","11:15"],
+  ["B","12:00"],["C2","12:05"],["R","12:20"],["W","12:25"],["M","12:30"],
+  ["H","12:30"],["P","12:40"],["C","12:45"],["N","12:55"],["K","13:00"],
+  ["B","14:00"],["C2","14:05"],["W","14:10"],["H","14:15"],["R","14:20"],
+  ["P","14:25"],["M","14:30"],["C","14:30"],["N","14:40"],["K","14:45"],
+  ["B","16:00"],["C2","16:05"],["W","16:10"],["H","16:15"],["R","16:20"],
+  ["P","16:25"],["M","16:30"],["C","16:30"],["N","16:40"],["K","16:45"],
+  ["B","18:00"],["C2","18:05"],["W","18:10"],["H","18:15"],["R","18:20"],
+  ["P","18:25"],["M","18:30"],["C","18:30"],["N","18:40"],["K","18:45"],
+  ["B","20:00"],["C2","20:05"],["W","20:10"],["H","20:15"],["R","20:20"],
+  ["P","20:25"],["M","20:30"],["C","20:30"],["N","20:40"],["K","20:45"],
+];
+
+const SHIFT_TIMES = {
+  1: new Set(["10:00","10:05","10:20","10:30","10:40","10:45","10:55","11:00","11:10","11:15"]),
+  2: new Set(["12:00","12:05","12:20","12:25","12:30","12:40","12:45","12:55","13:00"]),
+  3: new Set(["14:00","14:05","14:10","14:15","14:20","14:25","14:30","14:40","14:45"]),
+  4: new Set(["16:00","16:05","16:10","16:15","16:20","16:25","16:30","16:40","16:45"]),
+  5: new Set(["18:00","18:05","18:10","18:15","18:20","18:25","18:30","18:40","18:45"]),
+  6: new Set(["20:00","20:05","20:10","20:15","20:20","20:25","20:30","20:40","20:45"]),
+};
+function getShift(t) { for(const[sn,ts] of Object.entries(SHIFT_TIMES)) if(ts.has(t)) return +sn; return null; }
+const SLOT_TIME = {};
+for(const[room,t] of ALL_SLOTS_RAW){ const sn=getShift(t); if(sn) SLOT_TIME[`${room},${sn}`]=t; }
+
+const MORNING_SHIFTS = [1,2,3];
+const AFTERNOON_SHIFTS = [4,5,6];
+const ALL_SHIFTS = [1,2,3,4,5,6];
+const ALL_ROOMS_LIST = Object.keys(ROOM_FULL);
+
+const AVAILABILITY_DEFAULT = {
+  Sergei:["4 pop","X"], Erika:["4 pop","X"], Dea:["X","4 pop"], Hana:["X","4 jutro"],
+  Klara:["S","S"], Laura:["X","X"], Ivan:["X","X"], Tihana:["POP","POP"],
+  Dora:["S","S"], Mia:["POP","JUTRO"], Jakov:["JUTRO","S"], Marta:["S","S"],
+  Ivana:["S","S"], Patrik:["S","S"], Ria:["S","POP"], Kristijan:["S","S"],
+  Hrvoje:["JUTRO","S"], Lucija:["S","S"], Mare:["X","S"], Ana:["POP","2 POP"],
+  Lana:["S","S"], Iva:["S","X"], Tomi:["S","S"], Zdenka:["X","X"],
+  Emanuel:["JUTRO","JUTRO"], Ante:["S","S"], Maja:["X","JUTRO"], Danea:["S","S"],
+  Lea:["X","X"], Anita:["S","S"], Karlo:["S","S"], Sven:["X","X"], Noa:["X","X"], Jan:["X","X"],
+};
+
+const GM_ROOMS_DEFAULT = {
+  Hana:ALL_ROOMS_LIST, Dea:ALL_ROOMS_LIST, Sergei:ALL_ROOMS_LIST,
+  Erika:["C2","H","W","R","P","K","N","C"],
+  Laura:["K","C"], Klara:["K","C","M"], Ivan:["K","C"],
+  Mia:ALL_ROOMS_LIST, Dora:ALL_ROOMS_LIST, Jakov:ALL_ROOMS_LIST, Tihana:ALL_ROOMS_LIST,
+  Ana:["K","C","H","P","N","B","M"], Anita:["H","W","R","M","P","K","C2","C"],
+  Ante:["H","B","M","K","C"], Danea:["B","M","P","N"],
+  Emanuel:["C2","B","R","M","P","W","N"], Hrvoje:["C2","H","B","W","M","P","K","N","C"],
+  Iva:["H","B","R","M","P","K","N","C"], Ivana:ALL_ROOMS_LIST, Jan:["B","P","W"],
+  Karlo:["H","C","K","P","W"], Kristijan:["B","M","N"], Lana:["C2","H","W","R","P","K","N"],
+  Lea:ALL_ROOMS_LIST, Lucija:["H","K","W","P","N"], Maja:["C","K","P","N","R"],
+  Mare:ALL_ROOMS_LIST, Marta:["W","P","N","C","K","R","C2"], Noa:ALL_ROOMS_LIST,
+  Ria:ALL_ROOMS_LIST, Sven:[], Tomi:["C2","H","B","W","R","M","N"], Zdenka:["W","N","P","R"],
+  Patrik:ALL_ROOMS_LIST,
+};
+// Live map used by scheduler — reads from storage if saved, else falls back to default
+// (getGMRooms() defined after storage helpers below)
+let GM_ROOMS = GM_ROOMS_DEFAULT; // will be refreshed after storage helpers load
+const URGENT_GMS = new Set(["Klara","Ivan"]);
+const URGENT_BLOCKED = new Set(["R","B","C2"]);
+
+// ── Personnel categories ──────────────────────────────────────────────────────
+// Categories: 'fullTimer' (4 slots, first), 'partTimer' (3 slots, before students),
+// 'admin' (derived from login role), 'student' (default).
+// All stored in localStorage — nothing is hardcoded.
+const SPECIAL_GMS = new Set(["Hana","Dea","Sergei","Erika"]); // legacy alias kept for reference only
+
+// Default category map — used only when no localStorage data exists yet
+const PERSONNEL_CATEGORIES_DEFAULT = {
+  Hana: 'fullTimer', Dea: 'fullTimer', Sergei: 'fullTimer', Erika: 'fullTimer',
+};
+
+function loadPersonnelCategories() {
+  try {
+    const r = localStorage.getItem('escape_personnel_categories');
+    if (r) return JSON.parse(r);
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(PERSONNEL_CATEGORIES_DEFAULT));
+}
+function savePersonnelCategories(data) {
+  try { localStorage.setItem('escape_personnel_categories', JSON.stringify(data)); } catch(e) {}
+}
+
+function getPersonnelCategory(gm) {
+  const cats = loadPersonnelCategories();
+  if (cats[gm] === 'fullTimer') return 'fullTimer';
+  if (cats[gm] === 'partTimer') return 'partTimer';
+  // Admin login role is a separate orthogonal concept but maps to its own category
+  const logins = loadStaffLogins();
+  const login = logins.find(l => l.name === gm);
+  if (login && login.role === 'admin') return 'admin';
+  return 'student';
+}
+
+function isFullTimer(gm) { return getPersonnelCategory(gm) === 'fullTimer'; }
+function isPartTimer(gm) { return getPersonnelCategory(gm) === 'partTimer'; }
+function isAdminGM(gm) {
+  const logins = loadStaffLogins();
+  const login = logins.find(l => l.name === gm);
+  return login && login.role === 'admin';
+}
+
+const AVAIL_OPTIONS = ["S","X","JUTRO","POP","2 JUTRO","2 POP","4 JUTRO","4 POP"];
+
+// ═══════════════════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════════════════
+
+function loadData(key, def) {
+  try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : def; } catch(e) { return def; }
+}
+function saveData(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
+
+function loadGMOrder() {
+  return loadData('escape_gm_order', Object.keys(AVAILABILITY_DEFAULT));
+}
+function saveGMOrder(order) { saveData('escape_gm_order', order); }
+
+function loadGMRooms() {
+  // Returns a plain object: gm -> array of room codes they can run
+  // Stored as overrides on top of GM_ROOMS_DEFAULT
+  return loadData('escape_gm_rooms', null);
+}
+function saveGMRooms(data) { saveData('escape_gm_rooms', data); }
+
+// Returns the live GM_ROOMS map (from storage if saved, else hardcoded default)
+function getGMRooms() {
+  const stored = loadGMRooms();
+  if (stored) return stored;
+  // Build a plain copy of the default (ALL_ROOMS_LIST arrays must be cloned)
+  const copy = {};
+  for (const gm of Object.keys(GM_ROOMS_DEFAULT)) {
+    copy[gm] = [...(GM_ROOMS_DEFAULT[gm] || [])];
+  }
+  return copy;
+}
+
+function loadAvailability() {
+  return loadData('escape_availability', JSON.parse(JSON.stringify(AVAILABILITY_DEFAULT)));
+}
+
+function loadPublished() {
+  return loadData('escape_schedules', {});
+}
+function savePublished(data) {
+  saveData('escape_schedules', data);
+}
+
+function loadDraft(weekendKey) {
+  return loadData(`escape_draft_${weekendKey}`, null);
+}
+function saveDraft(weekendKey, data) {
+  saveData(`escape_draft_${weekendKey}`, data);
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════════
+
+const CREDS = { username: "admin", password: "escape2024" };
+
+function loadStaffLoginsAdmin() {
+  try { const r = localStorage.getItem('escape_staff_logins'); return r ? JSON.parse(r) : JSON.parse(JSON.stringify(DEFAULT_STAFF_LOGINS)); } catch(e) { return JSON.parse(JSON.stringify(DEFAULT_STAFF_LOGINS)); }
+}
+
+function enterAdminApp() {
+  initApp();
+}
+
+function doLogout() {
+  window.location.href = 'schedule_final2.html';
+}
+
+// Auto-init on load
+document.addEventListener('DOMContentLoaded', function() {
+  initApp();
+});
+
+// ═══════════════════════════════════════════════════════════
+// WEEKEND HELPERS
+// ═══════════════════════════════════════════════════════════
+
+function getWeekends() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const day = today.getDay();
+  let startSat;
+  if (day === 6) { startSat = new Date(today); }
+  else if (day === 0) { startSat = new Date(today); startSat.setDate(today.getDate()-1); }
+  else { startSat = new Date(today); startSat.setDate(today.getDate()+(6-day)); }
+
+  return [0,1].map(i => {
+    const sat = new Date(startSat); sat.setDate(startSat.getDate()+i*7);
+    const sun = new Date(sat); sun.setDate(sat.getDate()+1);
+    // Use local date parts to avoid UTC offset shifting the key date
+    const key = `${sat.getFullYear()}-${String(sat.getMonth()+1).padStart(2,'0')}-${String(sat.getDate()).padStart(2,'0')}`;
+    return { key, sat, sun, label: i===0 ? 'This Weekend' : 'Next Weekend' };
+  });
+}
+
+function formatDate(d) { return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }
+function formatDateFull(d) { return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long',year:'numeric'}); }
+
+// ═══════════════════════════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════════════════════════
+
+let weekends = [];
+let selectedBuilderKey = null;
+let selectedPeopleKey = null;
+let previewDay = 0;
+
+// The current draft for the selected weekend: { saturday: {assignment, bookings}, sunday: {assignment, bookings} }
+let draftData = null;
+
+// GM ordered list (editable)
+let gmOrder = [];
+let availability = {};
+
+function initApp() {
+  weekends = getWeekends();
+  gmOrder = loadGMOrder();
+  availability = loadAvailability();
+  GM_ROOMS = getGMRooms(); // load saved room access config
+
+  // Builder weekend tabs
+  renderWeekendTabs('builder-weekend-tabs', weekends, (key, btn) => selectBuilderWeekend(key, btn));
+  renderWeekendTabs('people-weekend-tabs', weekends, (key, btn) => selectPeopleWeekend(key, btn));
+
+  selectBuilderWeekend(weekends[0].key, document.querySelector('#builder-weekend-tabs .weekend-chip'));
+  selectPeopleWeekend(weekends[0].key, document.querySelector('#people-weekend-tabs .weekend-chip'));
+
+  renderPeopleLists();
+  renderArchive();
+}
+
+function renderWeekendTabs(containerId, wkends, onClick) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  el.style.display = 'flex'; el.style.gap = '8px';
+  wkends.forEach((wk, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'weekend-chip' + (i===0 ? ' active' : '');
+    btn.textContent = `${wk.label} (${formatDate(wk.sat)}–${formatDate(wk.sun)})`;
+    btn.onclick = () => {
+      el.querySelectorAll('.weekend-chip').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      onClick(wk.key, btn);
+    };
+    el.appendChild(btn);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════════════
+
+function showPage(name) {
+  document.querySelectorAll('.page-section').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.topbar-nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if (name === 'archive') renderArchive();
+  if (name === 'rooms') renderRoomsPage();
+  if (name === 'logins') { renderLoginsPage(); }
+}
+
+// ═══════════════════════════════════════════════════════════
+// PEOPLE & PRIORITY
+// ═══════════════════════════════════════════════════════════
+
+function selectPeopleWeekend(key, btn) {
+  selectedPeopleKey = key;
+  renderPeopleLists();
+}
+
+function getAvailClass(code) {
+  if (!code) return 'avail-x';
+  const c = code.trim().toLowerCase();
+  if (c==='s') return 'avail-s';
+  if (c==='x') return 'avail-x';
+  if (c.includes('jutro')) return 'avail-m';
+  if (c.includes('pop')) return 'avail-p';
+  return 'avail-s';
+}
+
+function renderPeopleLists() {
+  ['0','1'].forEach(dayStr => {
+    const dayIdx = +dayStr;
+    const listEl = document.getElementById(dayIdx===0 ? 'sat-priority-list' : 'sun-priority-list');
+    listEl.innerHTML = '';
+
+    gmOrder.forEach((gm, i) => {
+      const avail = (availability[gm] || ['X','X'])[dayIdx] || 'X';
+      const cat = getPersonnelCategory(gm);
+      const catLabel = { fullTimer:'FT', admin:'ADM', partTimer:'PT', student:'' }[cat] || '';
+      const catColor = { fullTimer:'var(--accent)', admin:'var(--accent2)', partTimer:'var(--morning)', student:'var(--muted)' }[cat];
+      const li = document.createElement('li');
+      li.className = 'gm-item';
+      li.draggable = true;
+      li.dataset.gm = gm;
+      li.dataset.day = dayIdx;
+      li.innerHTML = `
+        <span class="drag-handle">⠿</span>
+        <span class="gm-item-rank">${i+1}</span>
+        <span class="gm-item-name">${gm}${catLabel ? ` <span style="font-family:'DM Mono',monospace;font-size:0.55rem;padding:1px 5px;border:1px solid;border-color:${catColor};color:${catColor};letter-spacing:0.08em">${catLabel}</span>` : ''}</span>
+        <select class="gm-avail-select" data-gm="${gm}" data-day="${dayIdx}" style="font-family:'DM Mono',monospace;font-size:0.62rem;padding:2px 6px;border:1px solid var(--border);background:var(--surface3);color:var(--text);cursor:pointer;outline:none;width:90px;letter-spacing:0.04em">
+          ${AVAIL_OPTIONS.map(o=>`<option value="${o}" ${o.toUpperCase()===avail.toUpperCase()?'selected':''}>${o}</option>`).join('')}
+        </select>
+      `;
+
+      // Availability change
+      li.querySelector('.gm-avail-select').addEventListener('change', e => {
+        if (!availability[gm]) availability[gm] = ['X','X'];
+        availability[gm][dayIdx] = e.target.value;
+        saveData('escape_availability', availability);
+      });
+
+      // Drag
+      li.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', gm); li.classList.add('dragging'); });
+      li.addEventListener('dragend', () => li.classList.remove('dragging'));
+      li.addEventListener('dragover', e => { e.preventDefault(); li.classList.add('drag-over'); });
+      li.addEventListener('dragleave', () => li.classList.remove('drag-over'));
+      li.addEventListener('drop', e => {
+        e.preventDefault();
+        li.classList.remove('drag-over');
+        const dragged = e.dataTransfer.getData('text/plain');
+        const fromIdx = gmOrder.indexOf(dragged);
+        const toIdx = gmOrder.indexOf(gm);
+        if (fromIdx === -1 || fromIdx === toIdx) return;
+        gmOrder.splice(fromIdx, 1);
+        gmOrder.splice(toIdx, 0, dragged);
+        renderPeopleLists();
+      });
+
+      listEl.appendChild(li);
+    });
+  });
+}
+
+function savePriority() {
+  saveGMOrder(gmOrder);
+  saveData('escape_availability', availability);
+  showMsg('people-msg', '✓ Priority order and availability saved', 'ok');
+}
+
+function resetPriority() {
+  if (!confirm('Reset priority to default order?')) return;
+  gmOrder = Object.keys(AVAILABILITY_DEFAULT);
+  saveGMOrder(gmOrder);
+  availability = JSON.parse(JSON.stringify(AVAILABILITY_DEFAULT));
+  saveData('escape_availability', availability);
+  renderPeopleLists();
+  showMsg('people-msg', '✓ Reset to defaults', 'ok');
+}
+
+// ═══════════════════════════════════════════════════════════
+// PERSONNEL PAGE
+// ═══════════════════════════════════════════════════════════
+
+const CAT_LABELS = {
+  fullTimer: 'Full Timer',
+  admin:     'Admin',
+  partTimer: 'Part Timer',
+  student:   'Student',
+};
+
+function renderPersonnelPage() {
+  const panel = document.getElementById('personnel-panel');
+  if (!panel) return;
+  const allGMs = loadGMOrder();
+  const cats = loadPersonnelCategories();
+
+  // Group by scheduling category
+  const groups = { fullTimer: [], admin: [], partTimer: [], student: [] };
+  for (const gm of allGMs) {
+    const cat = getPersonnelCategory(gm);
+    (groups[cat] || groups.student).push(gm);
+  }
+
+  const DESC = {
+    fullTimer: 'Always scheduled first · 4 slots guaranteed',
+    admin:     'Admin login role · 3 slots · only runs marked rooms',
+    partTimer: 'Scheduled before students · 3 slots',
+    student:   '3 slots · standard priority',
+  };
+
+  let html = '';
+  for (const [cat, members] of Object.entries(groups)) {
+    if (!members.length) continue;
+    const label = CAT_LABELS[cat];
+    html += `<div style="margin-bottom:28px">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:0.08em;color:var(--accent);margin-bottom:4px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px">
+        <span>${label}s</span>
+        <span class="cat-badge ${cat}">${label}</span>
+        <span style="font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--muted);font-weight:normal;letter-spacing:0.08em">${DESC[cat]}</span>
+      </div>
+      <div class="personnel-grid">`;
+
+    for (const gm of members) {
+      if (cat === 'admin') {
+        html += `<div class="personnel-card">
+          <span class="personnel-name">${gm}</span>
+          <span class="cat-badge admin">Admin</span>
+          <span style="font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--muted)">set via role</span>
+        </div>`;
+      } else {
+        const curCat = loadPersonnelCategories()[gm] || 'student';
+        html += `<div class="personnel-card">
+          <span class="personnel-name">${gm}</span>
+          <span class="cat-badge ${curCat}" id="catbadge-${gm}">${CAT_LABELS[curCat]}</span>
+          <select class="cat-select" data-gm="${gm}" onchange="setPersonnelCat('${gm}',this.value,this)">
+            <option value="fullTimer" ${curCat==='fullTimer'?'selected':''}>Full Timer</option>
+            <option value="partTimer" ${curCat==='partTimer'?'selected':''}>Part Timer</option>
+            <option value="student"   ${curCat==='student'  ?'selected':''}>Student</option>
+          </select>
+        </div>`;
+      }
+    }
+
+    html += `</div></div>`;
+  }
+
+  panel.innerHTML = html;
+}
+
+function setPersonnelCat(gm, newCat, selectEl) {
+  const cats = loadPersonnelCategories();
+  if (newCat === 'student') delete cats[gm];
+  else cats[gm] = newCat;
+  savePersonnelCategories(cats);
+  const badge = document.getElementById(`catbadge-${gm}`);
+  if (badge) { badge.className = `cat-badge ${newCat}`; badge.textContent = CAT_LABELS[newCat]; }
+  showMsg('personnel-msg', `✓ ${gm} set to ${CAT_LABELS[newCat]}`, 'ok');
+  setTimeout(() => { renderPersonnelPage(); renderLoginsPage(); }, 500);
+}
+
+// ═══════════════════════════════════════════════════════════
+// SCHEDULER (mirrors the original algorithm)
+// ═══════════════════════════════════════════════════════════
+
+// ─── SCHEDULER — exact port of auto_schedule57.py ────────────────────────────
+
+function eligibleShifts(code) {
+  // Mirrors Python eligible_shifts()
+  code = (code || 'x').trim().toLowerCase();
+  if (code === 's')       return [1,2,3,4,5,6];
+  if (code === 'x')       return [];
+  if (code === 'jutro')   return [1,2,3];
+  if (code === 'pop')     return [4,5,6];
+  if (code === '2 jutro') return [1,2];
+  if (code === '2 pop')   return [5,6];
+  if (code === '4 jutro') return [1,2,3,4];
+  if (code === '4 pop')   return [3,4,5,6];
+  return [1,2,3,4,5,6]; // unknown → treat as free
+}
+
+function canRun(gm, room, urgentOk = false) {
+  const rooms = GM_ROOMS[gm] || [];
+  return rooms.includes(room);
+}
+
+function scheduleDay(dayIdx, roomBookings) {
+  /*
+   * Exact JS port of Python schedule_day().
+   * Uses current gmOrder + availability from localStorage.
+   *
+   * Key rules (from Python):
+   *  - Pass 0 : Special GMs (Hana/Dea/Sergei/Erika) go first, need ≥4 open slots.
+   *  - Pass 1 : Afternoon — non-morning-locked GMs, skip if already assigned.
+   *  - Pass 2 : Morning — morning-available GMs not yet in a morning room.
+   *  - Pass 3 : Fill — any remaining open slots, candidates sorted by
+   *             (can_run_natively, loc_match, priority_index).
+   *  - 4-block GMs (4 pop / 4 jutro) are NEVER period-locked.
+   *  - Full-day GMs get their period lock set on FIRST assignment.
+   *  - Location lock: once assigned anywhere, a GM stays in that location.
+   *  - Special GMs cap at 4 slots; everyone else caps at 3.
+   */
+
+  const FOUR_BLOCK_CODES = new Set(['4 pop', '4 jutro']);
+
+  // Load current state
+  const currentAvail = loadAvailability();
+  const gmPriorityList = loadGMOrder();
+
+  // ── Build per-day availability maps ──────────────────────────────────────
+  const dayAvail     = {};  // gm -> eligible shift numbers []
+  const gmAvailCode  = {};  // gm -> normalised code string
+  const gmPeriodLock = {};  // gm -> "morning" | "afternoon"  (mutable)
+  const gmIs4block   = new Set();
+
+  for (const gm of gmPriorityList) {
+    const raw  = (currentAvail[gm] || ['X', 'X'])[dayIdx] || 'X';
+    const code = raw.trim().toLowerCase();
+    gmAvailCode[gm] = code;
+    const shifts = eligibleShifts(raw);
+    dayAvail[gm]   = shifts;
+
+    if (!shifts.length) continue;
+
+    if (FOUR_BLOCK_CODES.has(code)) {
+      // 4-block GMs span both periods intentionally — never impose period lock
+      gmIs4block.add(gm);
+      continue;
+    }
+
+    const hasMorning   = shifts.some(s => MORNING_SHIFTS.includes(s));
+    const hasAfternoon = shifts.some(s => AFTERNOON_SHIFTS.includes(s));
+
+    if (hasMorning && hasAfternoon) {
+      // No lock yet — will be set on first assignment (like Python)
+    } else if (hasAfternoon) {
+      gmPeriodLock[gm] = 'afternoon';
+    } else if (hasMorning) {
+      gmPeriodLock[gm] = 'morning';
+    }
+  }
+
+  // GMs who are actually working today
+  const workingGMs = gmPriorityList.filter(g => dayAvail[g] && dayAvail[g].length > 0);
+
+  // Priority index map (lower = higher priority)
+  const dayPriority = Object.fromEntries(gmPriorityList.map((g, i) => [g, i]));
+
+  // ── Mutable state ─────────────────────────────────────────────────────────
+  const assignment       = {};        // "room,shift" -> gmName
+  const gmBusyShifts     = {};        // gm -> Set of shift numbers taken
+  const gmAssignedRooms  = {};        // gm -> Set of rooms assigned
+  const gmLocLock        = {};        // gm -> location string
+
+  for (const g of gmPriorityList) {
+    gmBusyShifts[g]    = new Set();
+    gmAssignedRooms[g] = new Set();
+  }
+
+  // ── Room sort: most-booked first, then base priority ─────────────────────
+  const basePriority = Object.fromEntries(ROOMS_BY_PRIORITY_DEFAULT.map((r, i) => [r, i]));
+  const roomsSorted  = [...ROOMS_BY_PRIORITY_DEFAULT].sort((a, b) => {
+    const booksA = (roomBookings[a] || []).length;
+    const booksB = (roomBookings[b] || []).length;
+    return (booksB - booksA) || ((basePriority[a] || 99) - (basePriority[b] || 99));
+  });
+
+  // ── Inner helpers (mirror Python nested functions) ────────────────────────
+
+  function gmEligibleShiftsForRoom(gm, shiftsRemaining) {
+    // Return subset of shiftsRemaining this GM can cover right now.
+    // 4-block GMs are never period-locked.
+    const availSet = new Set(dayAvail[gm]);
+    let allowed;
+    if (gmIs4block.has(gm)) {
+      allowed = new Set(ALL_SHIFTS);
+    } else {
+      const lock = gmPeriodLock[gm];
+      if      (lock === 'morning')   allowed = new Set(MORNING_SHIFTS);
+      else if (lock === 'afternoon') allowed = new Set(AFTERNOON_SHIFTS);
+      else                           allowed = new Set(ALL_SHIFTS);
+    }
+    return shiftsRemaining.filter(s => availSet.has(s) && !gmBusyShifts[gm].has(s) && allowed.has(s));
+  }
+
+  function pickTarget(gm, eligibleHere) {
+    // Full timers get up to 4 slots; part timers and everyone else up to 3.
+    return Math.min(isFullTimer(gm) ? 4 : 3, eligibleHere.length);
+  }
+
+  function tryAssignGMToRoom(gm, room, allowedShiftsFilter, allowExistingRoom = false) {
+    /*
+     * Try to assign gm to open slots in room, restricted to allowedShiftsFilter (Set).
+     * Returns array of assigned shifts (may be empty).
+     * For full timers and part timers who need more slots, rooms in the same location
+     * can be combined (allowExistingRoom handles additional rooms in fill pass).
+     */
+    const roomLoc = ROOM_LOC[room];
+
+    // Location lock check — same-location rooms ARE allowed for combining
+    const gmLoc = gmLocLock[gm];
+    if (gmLoc && gmLoc !== roomLoc) return [];
+
+    // Already on this room — only allowed during fill pass
+    if (gmAssignedRooms[gm].has(room) && !allowExistingRoom) return [];
+
+    // Must be able to run this room
+    if (!canRun(gm, room, true)) return [];
+
+    // Check slot cap — full timers cap at 4, others at 3
+    const slotCap = isFullTimer(gm) ? 4 : 3;
+    if (gmBusyShifts[gm].size >= slotCap) return [];
+
+    // Open shifts in this room, filtered to pass window, booked slots first then by shift number.
+    const openInRoom = [...AFTERNOON_SHIFTS, ...MORNING_SHIFTS]
+      .filter(s => !assignment[`${room},${s}`] && SLOT_TIME[`${room},${s}`] && allowedShiftsFilter.has(s))
+      .sort((a, b) => {
+        const aB = (roomBookings[room]||[]).includes(a) ? 0 : 1;
+        const bB = (roomBookings[room]||[]).includes(b) ? 0 : 1;
+        return (aB - bB) || (a - b);
+      });
+
+    let eligibleHere = gmEligibleShiftsForRoom(gm, openInRoom);
+    if (!eligibleHere.length) return [];
+
+    // Apply period lock on first assignment for non-4block full-day GMs
+    if (!gmPeriodLock[gm] && !gmIs4block.has(gm)) {
+      const first   = eligibleHere[0];
+      const lockNow = MORNING_SHIFTS.includes(first) ? 'morning' : 'afternoon';
+      const lockSet = lockNow === 'morning' ? new Set(MORNING_SHIFTS) : new Set(AFTERNOON_SHIFTS);
+      eligibleHere     = eligibleHere.filter(s => lockSet.has(s));
+      gmPeriodLock[gm] = lockNow;
+    }
+
+    if (!eligibleHere.length) return [];
+
+    // Respect slot cap — only take what we still need
+    const remaining = slotCap - gmBusyShifts[gm].size;
+    const target    = Math.min(pickTarget(gm, eligibleHere), remaining);
+    const slotsToAssign = eligibleHere.slice(0, target);
+    if (!slotsToAssign.length) return [];
+
+    // Commit assignments
+    for (const s of slotsToAssign) {
+      assignment[`${room},${s}`] = gm;
+      gmBusyShifts[gm].add(s);
+    }
+    if (!gmAssignedRooms[gm].has(room)) gmAssignedRooms[gm].add(room);
+    if (!gmLocLock[gm]) gmLocLock[gm] = roomLoc;
+
+    return slotsToAssign;
+  }
+
+  // ── Pass 0: Full Timers ──────────────────────────────────────────────────
+  // Full timers always go first. Find first room with ≥4 open eligible slots;
+  // fall back to combining rooms in same location if needed to reach 4 slots.
+  // "4 jutro" FTs are scheduled before all other FTs (morning-only window).
+  const ftOrder = [...workingGMs]
+    .filter(g => isFullTimer(g))
+    .sort((a, b) => {
+      const a4j = gmAvailCode[a] === '4 jutro' ? 0 : 1;
+      const b4j = gmAvailCode[b] === '4 jutro' ? 0 : 1;
+      return (a4j - b4j) || (dayPriority[a] ?? 99) - (dayPriority[b] ?? 99);
+    });
+  for (const gm of ftOrder) {
+    if (gmBusyShifts[gm].size > 0) continue;
+
+    const avail = new Set(dayAvail[gm]);
+    let assigned = false;
+
+    // First attempt: room with ≥4 fully open eligible slots
+    for (const room of roomsSorted) {
+      if (!canRun(gm, room)) continue; // strict check — no urgentOk for full timers
+      const openHere = [...avail].filter(s =>
+        SLOT_TIME[`${room},${s}`] && !assignment[`${room},${s}`]
+      );
+      if (openHere.length >= 4) {
+        const slots = tryAssignGMToRoom(gm, room, avail);
+        if (slots.length) { assigned = true; break; }
+      }
+    }
+
+    // Fallback: just take whatever room is available, then combine same-location rooms to reach 4
+    if (!assigned) {
+      for (const room of roomsSorted) {
+        const slots = tryAssignGMToRoom(gm, room, avail);
+        if (slots.length) break;
+      }
+    }
+    // Try to top up to 4 slots by combining additional rooms in same location
+    if (gmBusyShifts[gm].size > 0 && gmBusyShifts[gm].size < 4) {
+      const loc = gmLocLock[gm];
+      for (const room of roomsSorted) {
+        if (gmBusyShifts[gm].size >= 4) break;
+        if (ROOM_LOC[room] !== loc) continue;
+        if (!canRun(gm, room)) continue;
+        tryAssignGMToRoom(gm, room, avail, true);
+      }
+    }
+  }
+
+  // ── Shared helper: assign a non-FT GM using "most slots" logic ─────────────
+  // For GMs with 'S' availability (can work any shift):
+  //   Primary sort: pick the location/period combo that covers the MOST open slots.
+  //   Tiebreak: afternoon is preferred over morning.
+  // For GMs period-locked (JUTRO/POP/etc.): use that period only, same as before.
+  // slotCap: max slots for this GM (3 for PT/student).
+  function assignGMMaxSlots(gm, slotCap) {
+    if (gmBusyShifts[gm].size >= slotCap) return;
+    const gmAvailSet = new Set(dayAvail[gm]);
+
+    // If already period-locked, use that period only
+    const existingLock = gmPeriodLock[gm];
+    let candidateShifts;
+    let pendingPeriodLock = existingLock || null; // will be applied after first assignment
+    if (gmIs4block.has(gm)) {
+      candidateShifts = [...gmAvailSet];
+    } else if (existingLock === 'morning') {
+      candidateShifts = MORNING_SHIFTS.filter(s => gmAvailSet.has(s));
+    } else if (existingLock === 'afternoon') {
+      candidateShifts = AFTERNOON_SHIFTS.filter(s => gmAvailSet.has(s));
+    } else {
+      // Full-day GM (S or similar): score each period by weighted slot count across all
+      // rooms they can run. Booked slots count double (they are the primary goal).
+      // Afternoon wins ties. Lock is deferred until a slot is actually assigned.
+      const mornShifts = MORNING_SHIFTS.filter(s => gmAvailSet.has(s));
+      const aftnShifts = AFTERNOON_SHIFTS.filter(s => gmAvailSet.has(s));
+
+      let mornScore = 0, aftnScore = 0;
+      let mornBookedHighPri = 0, mornBookedLowPri = 0;
+      for (const r of ALL_ROOMS_LIST) {
+        if (!canRun(gm, r)) continue;
+        const pri = basePriority[r] ?? 99;
+        for (const s of mornShifts) {
+          if (!SLOT_TIME[`${r},${s}`] || assignment[`${r},${s}`]) continue;
+          const booked = (roomBookings[r]||[]).includes(s);
+          mornScore += booked ? 2 : 1;
+          if (booked) { if (pri < 6) mornBookedHighPri++; else mornBookedLowPri++; }
+        }
+        for (const s of aftnShifts) {
+          if (!SLOT_TIME[`${r},${s}`] || assignment[`${r},${s}`]) continue;
+          aftnScore += (roomBookings[r]||[]).includes(s) ? 2 : 1;
+        }
+      }
+
+      if (aftnScore === 0 && mornScore === 0) return;
+
+      // If morning's only bookings are in low-priority rooms (P,K,N,C — pri >= 6)
+      // and there's only 1 such booking, don't let it pull GM to morning.
+      const forceAftn = mornBookedHighPri === 0 && (mornBookedHighPri + mornBookedLowPri) <= 1;
+
+      const isAftn = forceAftn || aftnScore >= mornScore;
+      candidateShifts = isAftn ? aftnShifts : mornShifts;
+      pendingPeriodLock = isAftn ? 'afternoon' : 'morning';
+      // Do NOT set gmPeriodLock yet — applied only after a slot is confirmed assigned.
+    }
+
+    const passShiftSet = new Set(candidateShifts);
+    if (passShiftSet.size === 0) return;
+
+    // Pick the location with the highest weighted slot score in the chosen period.
+    // Booked slots count double; tiebreak by raw open count.
+    const locScore = {};
+    const locOpenCount = {};
+    for (const r of ALL_ROOMS_LIST) {
+      const loc = ROOM_LOC[r];
+      if (!canRun(gm, r)) continue;
+      for (const s of passShiftSet) {
+        if (!SLOT_TIME[`${r},${s}`] || assignment[`${r},${s}`] || !gmAvailSet.has(s)) continue;
+        const isBooked = (roomBookings[r]||[]).includes(s);
+        locScore[loc]    = (locScore[loc]    || 0) + (isBooked ? 2 : 1);
+        locOpenCount[loc] = (locOpenCount[loc] || 0) + 1;
+      }
+    }
+    const allLocs = [...new Set(ALL_ROOMS_LIST.map(r => ROOM_LOC[r]))];
+    const bestLoc = allLocs
+      .filter(loc => (locOpenCount[loc] || 0) > 0)
+      .sort((a, b) => (locScore[b]||0) - (locScore[a]||0) || (locOpenCount[b]||0) - (locOpenCount[a]||0))[0];
+
+    if (!bestLoc) return;
+
+    // Within best location: sort rooms by booked slots DESC, then room base priority ASC
+    // (highest-priority room wins for unbooked slots), then open slots DESC as final tiebreak.
+    const locRooms = ALL_ROOMS_LIST
+      .filter(r => ROOM_LOC[r] === bestLoc && canRun(gm, r))
+      .sort((a, b) => {
+        const bkA = [...passShiftSet].filter(s => SLOT_TIME[`${a},${s}`] && !assignment[`${a},${s}`] && gmAvailSet.has(s) && (roomBookings[a]||[]).includes(s)).length;
+        const bkB = [...passShiftSet].filter(s => SLOT_TIME[`${b},${s}`] && !assignment[`${b},${s}`] && gmAvailSet.has(s) && (roomBookings[b]||[]).includes(s)).length;
+        if (bkB !== bkA) return bkB - bkA;
+        const priDiff = (basePriority[a] ?? 99) - (basePriority[b] ?? 99);
+        if (priDiff !== 0) return priDiff;
+        const opA = [...passShiftSet].filter(s => SLOT_TIME[`${a},${s}`] && !assignment[`${a},${s}`] && gmAvailSet.has(s)).length;
+        const opB = [...passShiftSet].filter(s => SLOT_TIME[`${b},${s}`] && !assignment[`${b},${s}`] && gmAvailSet.has(s)).length;
+        return opB - opA;
+      });
+
+    // Fill slots room by room in priority order — exhaust each room before moving on.
+    // Only spill to the next room if the GM still has quota left after filling the current one.
+    for (const room of locRooms) {
+      if (gmBusyShifts[gm].size >= slotCap) break;
+      tryAssignGMToRoom(gm, room, passShiftSet, false);
+    }
+
+    // Fallback: if location had nothing, try globally
+    if (gmBusyShifts[gm].size === 0) {
+      for (const room of roomsSorted) {
+        const slots = tryAssignGMToRoom(gm, room, passShiftSet);
+        if (slots.length) break;
+      }
+      if (gmBusyShifts[gm].size > 0 && gmBusyShifts[gm].size < slotCap && gmLocLock[gm]) {
+        const loc = gmLocLock[gm];
+        for (const room of roomsSorted) {
+          if (gmBusyShifts[gm].size >= slotCap) break;
+          if (ROOM_LOC[room] !== loc) continue;
+          tryAssignGMToRoom(gm, room, passShiftSet, true);
+        }
+      }
+    }
+
+    // Apply period lock only if at least one slot was assigned.
+    // This prevents a GM being locked into a period where nothing was available,
+    // which would cause them to be skipped by subsequent passes.
+    if (gmBusyShifts[gm].size > 0 && !gmPeriodLock[gm] && pendingPeriodLock) {
+      gmPeriodLock[gm] = pendingPeriodLock;
+    }
+  }
+
+  // ── Pass 1a: Part Timers ──────────────────────────────────────────────────
+  // Primary: cover the most slots. Tiebreak: afternoon preferred (for S-available GMs).
+  // Period-locked GMs (JUTRO/POP) stay in their period.
+  for (const gm of workingGMs) {
+    if (isFullTimer(gm)) continue;
+    if (!isPartTimer(gm)) continue;
+    if (gmBusyShifts[gm].size > 0) continue;
+    assignGMMaxSlots(gm, 3);
+  }
+
+  // ── Pass 1b: Students (non-morning-locked, skip if already assigned) ──────
+  // Same logic: cover most slots, afternoon preferred on tie for S-available GMs.
+  for (const gm of workingGMs) {
+    if (isFullTimer(gm)) continue;
+    if (isPartTimer(gm)) continue;
+    if (gmPeriodLock[gm] === 'morning') continue;
+    if (gmBusyShifts[gm].size > 0) continue;
+    assignGMMaxSlots(gm, 3);
+  }
+
+  // ── Pass 2: Morning ──────────────────────────────────────────────────────
+  // GMs who are morning-available and haven't been given morning shifts yet.
+  for (const gm of workingGMs) {
+    // Skip: already locked to afternoon
+    if (gmBusyShifts[gm].size > 0 && gmPeriodLock[gm] === 'afternoon') continue;
+    // Skip: full timers and part timers already handled
+    if (isFullTimer(gm) || isPartTimer(gm)) continue;
+    // Skip: already has morning shifts
+    if ([...gmBusyShifts[gm]].some(s => MORNING_SHIFTS.includes(s))) continue;
+    // Must have morning availability (unless 4-block)
+    if (!dayAvail[gm].some(s => MORNING_SHIFTS.includes(s)) && !gmIs4block.has(gm)) continue;
+
+    for (const room of roomsSorted) {
+      const slots = tryAssignGMToRoom(gm, room, new Set(MORNING_SHIFTS));
+      if (slots.length) break;
+    }
+  }
+
+  // ── Pass 3: Fill remaining open slots ───────────────────────────────────
+  // Any slot still open gets another attempt.
+  // Sort candidates by: (can_run_natively, loc_match, priority_index)
+  // GMs may now cover a second room if they have capacity.
+  for (const passShifts of [AFTERNOON_SHIFTS, MORNING_SHIFTS]) {
+    for (const room of roomsSorted) {
+      const roomLoc  = ROOM_LOC[room];
+      const openSlots = passShifts.filter(s =>
+        !assignment[`${room},${s}`] && SLOT_TIME[`${room},${s}`]
+      );
+      if (!openSlots.length) continue;
+
+      // Score function: prefer GMs already in same location, then by priority index
+      function fillScore(gm) {
+        const locBonus = gmLocLock[gm] === roomLoc ? 0 : 1;
+        const pri      = dayPriority[gm] !== undefined ? dayPriority[gm] : 99;
+        return [locBonus, pri];
+      }
+
+      const candidates = workingGMs
+        .filter(g => canRun(g, room))
+        .sort((a, b) => {
+          const [sa0, sa1] = fillScore(a);
+          const [sb0, sb1] = fillScore(b);
+          return (sa0 - sb0) || (sa1 - sb1);
+        });
+
+      for (const gm of candidates) {
+        // Stop early if all slots in this pass are now filled
+        const stillOpen = passShifts.some(s =>
+          !assignment[`${room},${s}`] && SLOT_TIME[`${room},${s}`]
+        );
+        if (!stillOpen) break;
+        tryAssignGMToRoom(gm, room, new Set(passShifts), true);
+      }
+    }
+  }
+
+  // ── Mark truly unassigned slots ──────────────────────────────────────────
+  for (const room of ALL_ROOMS_LIST) {
+    for (const shift of ALL_SHIFTS) {
+      const key = `${room},${shift}`;
+      if (SLOT_TIME[key] && !assignment[key]) {
+        assignment[key] = 'UNASSIGNED';
+      }
+    }
+  }
+
+  return assignment;
+}
+
+// ═══════════════════════════════════════════════════════════
+// STAFF LOGINS
+// ═══════════════════════════════════════════════════════════
+
+// Default staff list with pre-generated PINs
+const DEFAULT_STAFF_LOGINS = [
+  { name:"Sergei",    pin:"47291", role:"staff" },
+  { name:"Erika",     pin:"83016", role:"staff" },
+  { name:"Dea",       pin:"55724", role:"staff" },
+  { name:"Hana",      pin:"19038", role:"staff" },
+  { name:"Klara",     pin:"62847", role:"admin" },
+  { name:"Laura",     pin:"30591", role:"staff" },
+  { name:"Ivan",      pin:"74162", role:"staff" },
+  { name:"Tihana",    pin:"91435", role:"staff" },
+  { name:"Dora",      pin:"28703", role:"staff" },
+  { name:"Mia",       pin:"56489", role:"staff" },
+  { name:"Jakov",     pin:"13274", role:"staff" },
+  { name:"Marta",     pin:"80356", role:"staff" },
+  { name:"Ivana",     pin:"47920", role:"staff" },
+  { name:"Patrik",    pin:"65183", role:"staff" },
+  { name:"Ria",       pin:"29047", role:"staff" },
+  { name:"Kristijan", pin:"73815", role:"staff" },
+  { name:"Hrvoje",    pin:"41268", role:"staff" },
+  { name:"Lucija",    pin:"98534", role:"staff" },
+  { name:"Mare",      pin:"36709", role:"staff" },
+  { name:"Ana",       pin:"52891", role:"staff" },
+  { name:"Lana",      pin:"70423", role:"staff" },
+  { name:"Iva",       pin:"14867", role:"staff" },
+  { name:"Tomi",      pin:"63092", role:"staff" },
+  { name:"Zdenka",    pin:"28541", role:"staff" },
+  { name:"Emanuel",   pin:"95376", role:"staff" },
+  { name:"Ante",      pin:"41805", role:"staff" },
+  { name:"Maja",      pin:"67239", role:"staff" },
+  { name:"Danea",     pin:"30814", role:"staff" },
+  { name:"Lea",       pin:"85627", role:"staff" },
+  { name:"Anita",     pin:"19340", role:"staff" },
+  { name:"Karlo",     pin:"72056", role:"staff" },
+  { name:"Sven",      pin:"48193", role:"staff" },
+  { name:"Noa",       pin:"56702", role:"staff" },
+  { name:"Jan",       pin:"83469", role:"staff" },
+];
+
+function loadStaffLogins() {
+  return loadData('escape_staff_logins', JSON.parse(JSON.stringify(DEFAULT_STAFF_LOGINS)));
+}
+function saveStaffLogins(list) {
+  saveData('escape_staff_logins', list);
+}
+
+function genPin() {
+  return String(Math.floor(10000 + Math.random() * 90000));
+}
+
+function renderLoginsPage() {
+  const logins = loadStaffLogins();
+  const tbody = document.getElementById('logins-tbody');
+  tbody.innerHTML = '';
+
+  const catOrder = { admin: 0, fullTimer: 1, partTimer: 2, student: 3 };
+
+  const sorted = [...logins].sort((a, b) => {
+    const catA = a.role === 'admin' ? 'admin' : getPersonnelCategory(a.name);
+    const catB = b.role === 'admin' ? 'admin' : getPersonnelCategory(b.name);
+    const orderDiff = (catOrder[catA] ?? 3) - (catOrder[catB] ?? 3);
+    if (orderDiff !== 0) return orderDiff;
+    return a.name.localeCompare(b.name);
+  });
+
+  sorted.forEach((user) => {
+    const i = logins.indexOf(user); // real index in the saved array
+    const tr = document.createElement('tr');
+    const isAdmin = user.role === 'admin';
+    const cat = isAdmin ? 'admin' : getPersonnelCategory(user.name);
+    const catLabel = CAT_LABELS[cat] || cat;
+
+    const catCell = (cat === 'admin')
+      ? `<td><span class="cat-badge admin">${catLabel}</span></td>`
+      : `<td>
+          <select class="cat-select" onchange="setPersonnelCatFromLogin('${user.name}', this.value, this)">
+            <option value="fullTimer" ${cat==='fullTimer'?'selected':''}>Full Timer</option>
+            <option value="partTimer" ${cat==='partTimer'?'selected':''}>Part Timer</option>
+            <option value="student"   ${cat==='student'  ?'selected':''}>Student</option>
+          </select>
+        </td>`;
+
+    tr.innerHTML = `
+      <td class="login-name-cell">${user.name}</td>
+      <td class="login-pin-cell masked" id="pin-cell-${i}">
+        ●●●●●
+        <button class="pin-toggle" onclick="togglePin(${i})" title="Show/hide PIN">👁</button>
+      </td>
+      <td><span class="role-badge ${isAdmin?'admin':'staff'}">${isAdmin?'Admin':'Staff'}</span></td>
+      ${catCell}
+      <td class="login-actions-cell">
+        <button class="btn-icon" onclick="regenPin(${i})">↺ New PIN</button>
+        ${isAdmin
+          ? `<button class="btn-icon demote" onclick="setRole(${i},'staff')">↓ Demote</button>`
+          : `<button class="btn-icon promote" onclick="setRole(${i},'admin')">↑ Make Admin</button>`
+        }
+        <button class="btn-icon delete" onclick="deleteLogin(${i})">✕</button>
+      </td>
+    `;
+    tr.querySelector(`#pin-cell-${i}`).dataset.pin = user.pin;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('logins-count').textContent = `${logins.length} accounts`;
+}
+
+function setPersonnelCatFromLogin(gm, newCat, selectEl) {
+  const cats = loadPersonnelCategories();
+  if (newCat === 'student') delete cats[gm];
+  else cats[gm] = newCat;
+  savePersonnelCategories(cats);
+  showMsg('logins-msg', `✓ ${gm} set to ${CAT_LABELS[newCat]}`, 'ok');
+  renderLoginsPage();
+}
+
+function togglePin(i) {
+  const cell = document.getElementById(`pin-cell-${i}`);
+  const showing = cell.dataset.showing === '1';
+  if (showing) {
+    cell.innerHTML = `●●●●● <button class="pin-toggle" onclick="togglePin(${i})" title="Show/hide PIN">👁</button>`;
+    cell.classList.add('masked');
+    cell.dataset.showing = '0';
+  } else {
+    cell.innerHTML = `${cell.dataset.pin} <button class="pin-toggle" onclick="togglePin(${i})" title="Show/hide PIN">🙈</button>`;
+    cell.classList.remove('masked');
+    cell.dataset.showing = '1';
+  }
+  cell.dataset.pin = loadStaffLogins()[i].pin; // keep in sync
+}
+
+function regenPin(i) {
+  const logins = loadStaffLogins();
+  logins[i].pin = genPin();
+  saveStaffLogins(logins);
+  renderLoginsPage();
+  showMsg('logins-msg', `✓ New PIN generated for ${logins[i].name}`, 'ok');
+}
+
+function regenAllPins() {
+  if (!confirm('Regenerate PINs for all staff? Everyone will need their new PIN to log in.')) return;
+  const logins = loadStaffLogins();
+  logins.forEach(u => { u.pin = genPin(); });
+  saveStaffLogins(logins);
+  renderLoginsPage();
+  showMsg('logins-msg', '✓ All PINs regenerated', 'ok');
+}
+
+function setRole(i, role) {
+  const logins = loadStaffLogins();
+  logins[i].role = role;
+  saveStaffLogins(logins);
+  renderLoginsPage();
+  showMsg('logins-msg', `✓ ${logins[i].name} is now ${role === 'admin' ? 'an Admin' : 'Staff'}`, 'ok');
+}
+
+function deleteLogin(i) {
+  const logins = loadStaffLogins();
+  if (!confirm(`Remove login for ${logins[i].name}?`)) return;
+  logins.splice(i, 1);
+  saveStaffLogins(logins);
+  renderLoginsPage();
+}
+
+function addLogin() {
+  const nameEl = document.getElementById('new-login-name');
+  const pinEl  = document.getElementById('new-login-pin');
+  const name   = nameEl.value.trim();
+  const pin    = pinEl.value.trim();
+
+  if (!name) { showMsg('logins-msg', '⚠ Enter a name', 'err'); return; }
+  if (!/^\d{5}$/.test(pin)) { showMsg('logins-msg', '⚠ PIN must be exactly 5 digits', 'err'); return; }
+
+  const logins = loadStaffLogins();
+  if (logins.find(u => u.name.toLowerCase() === name.toLowerCase())) {
+    showMsg('logins-msg', '⚠ Name already exists', 'err'); return;
+  }
+
+  logins.push({ name, pin, role: 'staff' });
+  saveStaffLogins(logins);
+  nameEl.value = ''; pinEl.value = '';
+  renderLoginsPage();
+  showMsg('logins-msg', `✓ Added ${name}`, 'ok');
+}
+
+function addAllStaff() {
+  const logins = loadStaffLogins();
+  const existing = new Set(logins.map(u => u.name.toLowerCase()));
+  const allNames = loadGMOrder();
+  let added = 0;
+  for (const name of allNames) {
+    if (!existing.has(name.toLowerCase())) {
+      logins.push({ name, pin: genPin(), role: 'staff' });
+      added++;
+    }
+  }
+  if (!added) { showMsg('logins-msg', 'All staff already have logins', 'info'); return; }
+  saveStaffLogins(logins);
+  renderLoginsPage();
+  showMsg('logins-msg', `✓ Added ${added} new staff account${added>1?'s':''}`, 'ok');
+}
+
+// ═══════════════════════════════════════════════════════════
+// ROOM ACCESS PANEL
+// ═══════════════════════════════════════════════════════════
+
+// Working copy of GM_ROOMS edited in the panel — committed on save
+let roomAccessDraft = null;
+let roomsViewMode = 'room'; // 'room' | 'staff'
+
+function setRoomsView(mode, btn) {
+  roomsViewMode = mode;
+  document.querySelectorAll('#rooms-view-toggle .filter-toggle').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderRoomsPage();
+}
+
+function renderRoomsPage() {
+  // Init draft from live GM_ROOMS on first open
+  if (!roomAccessDraft) {
+    roomAccessDraft = {};
+    for (const gm of Object.keys(GM_ROOMS_DEFAULT)) {
+      roomAccessDraft[gm] = [...(GM_ROOMS[gm] || [])];
+    }
+  }
+
+  const query = (document.getElementById('rooms-search')?.value || '').trim().toLowerCase();
+  const panel = document.getElementById('rooms-panel');
+
+  if (roomsViewMode === 'room') {
+    renderByRoom(panel, query);
+  } else {
+    renderByStaff(panel, query);
+  }
+}
+
+function renderByRoom(panel, query) {
+  const locColors = { R:'var(--loc-R)', M:'var(--loc-M)', V:'var(--loc-V)', D:'var(--loc-D)' };
+  const allGMs = loadGMOrder();
+
+  const rooms = ROOMS_BY_PRIORITY_DEFAULT.filter(r => {
+    if (!query) return true;
+    return ROOM_FULL[r].toLowerCase().includes(query) ||
+           r.toLowerCase().includes(query) ||
+           allGMs.some(gm => gm.toLowerCase().includes(query) && (roomAccessDraft[gm]||[]).includes(r));
+  });
+
+  panel.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'rooms-grid';
+
+  for (const room of rooms) {
+    const loc = ROOM_LOC[room];
+    const color = locColors[loc] || 'var(--muted)';
+
+    // GMs certified for this room
+    const certifiedGMs = new Set(
+      allGMs.filter(gm => (roomAccessDraft[gm] || []).includes(room))
+    );
+    const certCount = certifiedGMs.size;
+
+    const card = document.createElement('div');
+    card.className = 'room-access-card';
+
+    const header = document.createElement('div');
+    header.className = 'room-access-header';
+    header.innerHTML = `
+      <span class="room-access-name">${ROOM_FULL[room]}</span>
+      <span class="room-access-code" style="color:${color};border-color:${color}">${room} · ${loc}</span>
+      <span class="room-access-count">${certCount} staff</span>
+    `;
+    card.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'room-access-body';
+
+    // Filter GMs by search if a name query
+    const visibleGMs = query
+      ? allGMs.filter(gm => gm.toLowerCase().includes(query) || !query)
+      : allGMs;
+
+    for (const gm of visibleGMs) {
+      const isCert = certifiedGMs.has(gm);
+      const ftGM = isFullTimer(gm);
+      const chip = document.createElement('button');
+      chip.className = `staff-chip${isCert ? ' certified' : ''}${ftGM ? ' special-badge' : ''}`;
+      chip.textContent = gm;
+      chip.title = isCert ? `Click to revoke ${gm}'s access to ${ROOM_FULL[room]}` : `Click to grant ${gm} access to ${ROOM_FULL[room]}`;
+      chip.onclick = () => toggleRoomAccess(gm, room, chip);
+      body.appendChild(chip);
+    }
+
+    card.appendChild(body);
+    grid.appendChild(card);
+  }
+
+  panel.appendChild(grid);
+}
+
+function renderByStaff(panel, query) {
+  const allGMs = loadGMOrder();
+  const gms = allGMs.filter(gm => !query || gm.toLowerCase().includes(query) ||
+    ROOMS_BY_PRIORITY_DEFAULT.some(r => ROOM_FULL[r].toLowerCase().includes(query) && (roomAccessDraft[gm]||[]).includes(r))
+  );
+
+  panel.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'rooms-grid';
+
+  for (const gm of gms) {
+    const certRooms = new Set(roomAccessDraft[gm] || []);
+    const allRooms = certRooms.size === ALL_ROOMS_LIST.length;
+    const ftGM = isFullTimer(gm);
+
+    const card = document.createElement('div');
+    card.className = 'staff-rooms-card';
+
+    const nameRow = document.createElement('div');
+    nameRow.className = 'staff-rooms-name';
+    nameRow.innerHTML = `
+      ${gm}
+      ${ftGM ? '<span class="staff-all-badge">★ Full Timer</span>' : ''}
+      ${allRooms ? '<span class="staff-all-badge">All Rooms</span>' : ''}
+    `;
+    card.appendChild(nameRow);
+
+    const chips = document.createElement('div');
+    chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+
+    // "All Rooms" toggle button
+    const allBtn = document.createElement('button');
+    allBtn.className = `room-chip${allRooms ? ' certified' : ''}`;
+    allBtn.textContent = 'ALL';
+    allBtn.title = allRooms ? 'Click to clear all rooms' : 'Grant access to all rooms';
+    allBtn.onclick = () => {
+      if ((roomAccessDraft[gm] || []).length === ALL_ROOMS_LIST.length) {
+        roomAccessDraft[gm] = [];
+      } else {
+        roomAccessDraft[gm] = [...ALL_ROOMS_LIST];
+      }
+      renderRoomsPage();
+    };
+    chips.appendChild(allBtn);
+
+    // Divider
+    const div = document.createElement('span');
+    div.style.cssText = 'width:1px;height:20px;background:var(--border);margin:0 2px;align-self:center';
+    chips.appendChild(div);
+
+    for (const room of ROOMS_BY_PRIORITY_DEFAULT) {
+      const isCert = certRooms.has(room);
+      const chip = document.createElement('button');
+      chip.className = `room-chip${isCert ? ' certified' : ''}`;
+      chip.textContent = room;
+      chip.title = `${ROOM_FULL[room]} — ${isCert ? 'certified (click to revoke)' : 'not certified (click to grant)'}`;
+      chip.onclick = () => toggleRoomAccess(gm, room, chip);
+      chips.appendChild(chip);
+    }
+
+    card.appendChild(chips);
+    grid.appendChild(card);
+  }
+
+  panel.appendChild(grid);
+}
+
+function toggleRoomAccess(gm, room, chip) {
+  if (!roomAccessDraft[gm]) roomAccessDraft[gm] = [];
+  const idx = roomAccessDraft[gm].indexOf(room);
+  if (idx === -1) {
+    roomAccessDraft[gm].push(room);
+  } else {
+    roomAccessDraft[gm].splice(idx, 1);
+  }
+  // Re-render to update counts and all-badge
+  renderRoomsPage();
+}
+
+function saveRoomAccess() {
+  if (!roomAccessDraft) return;
+  GM_ROOMS = JSON.parse(JSON.stringify(roomAccessDraft));
+  saveGMRooms(GM_ROOMS);
+  showMsg('rooms-msg', '✓ Room access saved', 'ok');
+}
+
+function resetRoomAccess() {
+  if (!confirm('Reset all room access to factory defaults?')) return;
+  roomAccessDraft = null;
+  GM_ROOMS = getGMRooms(); // will reload defaults since storage is cleared
+  saveGMRooms(null); // clear override
+  localStorage.removeItem('escape_gm_rooms');
+  GM_ROOMS = JSON.parse(JSON.stringify(GM_ROOMS_DEFAULT));
+  // Re-init draft from fresh defaults
+  roomAccessDraft = null;
+  renderRoomsPage();
+  showMsg('rooms-msg', '✓ Reset to defaults', 'ok');
+}
+
+// ═══════════════════════════════════════════════════════════
+// BUILDER
+// ═══════════════════════════════════════════════════════════
+
+const DEFAULT_BOOKINGS_SAT = { H:[4,5,6],C:[5],K:[4,5],B:[4,5,6],M:[5],W:[2,3,4,5,6],P:[4,5],N:[4,5],C2:[2,3,4,5,6],R:[3,4,5,6] };
+const DEFAULT_BOOKINGS_SUN = { H:[6],C:[],K:[1],B:[6],M:[],W:[3,6],P:[],N:[4],C2:[1,2,3,4,5,6],R:[] };
+
+function selectBuilderWeekend(key, btn) {
+  selectedBuilderKey = key;
+  // Load draft or start fresh
+  const saved = loadDraft(key);
+  if (saved) {
+    draftData = saved;
+  } else {
+    draftData = {
+      saturday: { assignment: {}, bookings: JSON.parse(JSON.stringify(DEFAULT_BOOKINGS_SAT)) },
+      sunday:   { assignment: {}, bookings: JSON.parse(JSON.stringify(DEFAULT_BOOKINGS_SUN)) }
+    };
+  }
+  renderBuilder();
+  updateBuilderStatus();
+  document.getElementById('preview-panel').classList.remove('visible');
+}
+
+function updateBuilderStatus() {
+  const el = document.getElementById('builder-status');
+  const published = loadPublished();
+  if (published[selectedBuilderKey]) {
+    el.innerHTML = '<span class="status-msg ok">✓ Published</span>';
+  } else if (draftData && (Object.keys(draftData.saturday.assignment).length || Object.keys(draftData.sunday.assignment).length)) {
+    el.innerHTML = '<span class="status-msg info">● Draft saved</span>';
+  } else {
+    el.innerHTML = '<span class="status-msg" style="color:var(--muted);border-color:var(--border)">No data</span>';
+  }
+}
+
+function autoCompute() {
+  if (!selectedBuilderKey) return;
+  if (!confirm('Auto-compute will overwrite all current GM assignments for this weekend. Bookings will be preserved. Continue?')) return;
+  const satBookings = draftData.saturday.bookings || JSON.parse(JSON.stringify(DEFAULT_BOOKINGS_SAT));
+  const sunBookings = draftData.sunday.bookings || JSON.parse(JSON.stringify(DEFAULT_BOOKINGS_SUN));
+
+  draftData.saturday.assignment = scheduleDay(0, satBookings);
+  draftData.sunday.assignment = scheduleDay(1, sunBookings);
+
+  saveDraft(selectedBuilderKey, draftData);
+  renderBuilder();
+  showMsg('builder-msg', '✓ Auto-computed schedule', 'ok');
+  updateBuilderStatus();
+}
+
+function clearAll() {
+  if (!confirm('Clear all assignments for this weekend?')) return;
+  draftData = {
+    saturday: { assignment: {}, bookings: JSON.parse(JSON.stringify(DEFAULT_BOOKINGS_SAT)) },
+    sunday:   { assignment: {}, bookings: JSON.parse(JSON.stringify(DEFAULT_BOOKINGS_SUN)) }
+  };
+  saveDraft(selectedBuilderKey, draftData);
+  renderBuilder();
+  updateBuilderStatus();
+}
+
+function renderBuilderLayout() { renderBuilder(); }
+
+let slotFilter = 'all'; // 'all' | 'booked' | 'unbooked'
+
+function setSlotFilter(mode, btn) {
+  slotFilter = mode;
+  document.querySelectorAll('#auto-compute-bar .filter-toggle').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderBuilder();
+}
+
+function renderBuilder() {
+  const layout = document.getElementById('builder-layout');
+  layout.innerHTML = '';
+
+  ['saturday','sunday'].forEach((dayKey, dayIdx) => {
+    const dayData = draftData[dayKey];
+    const col = document.createElement('div');
+    col.className = 'day-builder';
+
+    const title = document.createElement('div');
+    title.className = 'day-builder-title';
+    title.innerHTML = `${dayIdx===0?'Saturday':'Sunday'} <span class="day-badge">${dayIdx===0?'SAT':'SUN'}</span>`;
+    col.appendChild(title);
+
+    ALL_ROOMS_LIST.forEach(room => {
+      const roomEl = document.createElement('div');
+      roomEl.className = 'room-builder';
+      roomEl.dataset.room = room;
+
+      // Build eligible GMs for this room
+      const eligibleGMs = gmOrder.filter(gm => canRun(gm, room, true));
+
+      function buildOptions(assigned) {
+        const opts = [
+          { val: '', label: '— Unassigned —' },
+          ...eligibleGMs.map(gm => ({ val: gm, label: gm })),
+          { val: 'UNASSIGNED', label: '⚠ UNASSIGNED' }
+        ];
+        if (assigned && assigned !== 'UNASSIGNED' && !eligibleGMs.includes(assigned)) {
+          opts.splice(1, 0, { val: assigned, label: `${assigned} *` });
+        }
+        return opts.map(o => `<option value="${o.val}"${o.val === assigned ? ' selected' : ''}>${o.label}</option>`).join('');
+      }
+
+      const allShiftsForRoom = ALL_SHIFTS.filter(s => SLOT_TIME[`${room},${s}`]);
+      const bookedForRoom = new Set(dayData.bookings[room] || []);
+
+      // Apply slot filter
+      const visibleShifts = slotFilter === 'booked'
+        ? allShiftsForRoom.filter(s => bookedForRoom.has(s))
+        : slotFilter === 'unbooked'
+          ? allShiftsForRoom.filter(s => !bookedForRoom.has(s))
+          : allShiftsForRoom;
+
+      if (slotFilter !== 'all' && visibleShifts.length === 0) {
+        roomEl.classList.add('collapsed');
+      }
+
+      const slotsHTML = (slotFilter !== 'all' && visibleShifts.length === 0)
+        ? '<div style="padding:8px 14px;font-family:\'DM Mono\',monospace;font-size:0.62rem;color:var(--muted)">No matching slots</div>'
+        : visibleShifts.map(s => {
+          const t = SLOT_TIME[`${room},${s}`];
+          const isMorn = MORNING_SHIFTS.includes(s);
+          const assigned = dayData.assignment[`${room},${s}`] || '';
+          const cls = assigned && assigned !== 'UNASSIGNED' ? 'assigned' : assigned === 'UNASSIGNED' ? 'unassigned' : '';
+          return `<div class="slot-row" data-room="${room}" data-shift="${s}" data-day="${dayKey}">
+            <span class="slot-row-num">S${s}</span>
+            <span class="slot-row-time">${t}</span>
+            <span class="slot-row-period ${isMorn?'M':'A'}">${isMorn?'M':'A'}</span>
+            <select class="slot-select ${cls}" data-room="${room}" data-shift="${s}" data-day="${dayKey}">
+              ${buildOptions(assigned)}
+            </select>
+          </div>`;
+        }).join('');
+
+      const bookingChips = allShiftsForRoom.map(s => {
+        const active = bookedForRoom.has(s);
+        return `<button class="booking-chip${active?' active':''}" data-room="${room}" data-shift="${s}" data-day="${dayKey}" onclick="toggleBookingChip(this,'${room}',${s},'${dayKey}')" title="Slot ${s}">${s}</button>`;
+      }).join('');
+
+      roomEl.innerHTML = `
+        <div class="room-builder-header" onclick="toggleRoomCollapse(this)">
+          <span class="room-builder-name">${ROOM_FULL[room]}</span>
+          <span class="room-builder-code">${room}</span>
+          ${bookedForRoom.size > 0 ? `<span style="font-family:'DM Mono',monospace;font-size:0.58rem;color:var(--accent2);margin-left:4px">${bookedForRoom.size} booked</span>` : ''}
+          <span class="room-builder-collapse">▾</span>
+        </div>
+        <div class="room-slots">
+          ${slotsHTML}
+          <div class="booking-row">
+            <span class="booking-row-label">Bookings:</span>
+            ${bookingChips}
+          </div>
+        </div>
+      `;
+      col.appendChild(roomEl);
+    });
+
+    layout.appendChild(col);
+  });
+
+  // Attach change listeners
+  layout.querySelectorAll('.slot-select').forEach(sel => {
+    sel.addEventListener('change', e => {
+      const {room, shift, day} = e.target.dataset;
+      const val = e.target.value;
+      if (!draftData[day].assignment) draftData[day].assignment = {};
+      if (val === '') {
+        delete draftData[day].assignment[`${room},${shift}`];
+        e.target.className = 'slot-select';
+      } else {
+        draftData[day].assignment[`${room},${shift}`] = val;
+        e.target.className = 'slot-select ' + (val==='UNASSIGNED'?'unassigned':'assigned');
+      }
+      saveDraft(selectedBuilderKey, draftData);
+      updateBuilderStatus();
+    });
+  });
+}
+
+function toggleRoomCollapse(header) {
+  header.parentElement.classList.toggle('collapsed');
+}
+
+function toggleBookingChip(btn, room, shift, dayKey) {
+  const active = btn.classList.toggle('active');
+  const bookings = draftData[dayKey].bookings;
+  if (!bookings[room]) bookings[room] = [];
+  if (active) {
+    if (!bookings[room].includes(+shift)) { bookings[room].push(+shift); bookings[room].sort((a,b)=>a-b); }
+  } else {
+    bookings[room] = bookings[room].filter(s => s !== +shift);
+  }
+  saveDraft(selectedBuilderKey, draftData);
+}
+
+// ═══════════════════════════════════════════════════════════
+// PREVIEW
+// ═══════════════════════════════════════════════════════════
+
+function showPreview() {
+  if (!selectedBuilderKey) return;
+  const wk = weekends.find(w => w.key === selectedBuilderKey);
+  document.getElementById('preview-weekend-label').textContent = wk ? `${wk.label} (${formatDate(wk.sat)}–${formatDate(wk.sun)})` : selectedBuilderKey;
+  document.getElementById('preview-panel').classList.add('visible');
+  document.getElementById('preview-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderPreviewGrid();
+}
+
+function closePreview() {
+  document.getElementById('preview-panel').classList.remove('visible');
+}
+
+function setPreviewDay(idx, btn) {
+  previewDay = idx;
+  document.querySelectorAll('.preview-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPreviewGrid();
+}
+
+function renderPreviewGrid() {
+  const dayKey = previewDay === 0 ? 'saturday' : 'sunday';
+  const dayData = draftData[dayKey];
+  const assignment = dayData.assignment || {};
+  const bookings = dayData.bookings || {};
+
+  const grid = document.getElementById('preview-grid');
+  grid.innerHTML = '';
+
+  ALL_ROOMS_LIST.forEach(room => {
+    const visibleShifts = ALL_SHIFTS.filter(s => SLOT_TIME[`${room},${s}`]);
+    const bookedShifts = new Set(bookings[room] || []);
+
+    const card = document.createElement('div');
+    card.className = 'preview-card';
+
+    const assignedCount = visibleShifts.filter(s => assignment[`${room},${s}`] && assignment[`${room},${s}`] !== 'UNASSIGNED').length;
+    const bookCount = bookedShifts.size;
+
+    card.innerHTML = `
+      <div class="preview-card-title">
+        <span>${ROOM_FULL[room]}</span>
+        <span style="font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--muted)">${room}</span>
+      </div>
+      ${visibleShifts.map(s => {
+        const gm = assignment[`${room},${s}`] || '';
+        const isBooked = bookedShifts.has(s);
+        const isMorn = MORNING_SHIFTS.includes(s);
+        return `<div class="preview-slot">
+          <span class="preview-slot-time" style="color:${isMorn?'var(--morning)':'var(--afternoon)'}">${SLOT_TIME[`${room},${s}`]}</span>
+          <span class="preview-slot-gm ${!gm||gm==='UNASSIGNED'?'unassigned':''}">${gm||'—'}</span>
+          ${isBooked ? '<span class="preview-slot-booked">● booked</span>' : ''}
+        </div>`;
+      }).join('')}
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// PUBLISH
+// ═══════════════════════════════════════════════════════════
+
+function publishSchedule() {
+  if (!selectedBuilderKey) return;
+  if (!confirm('Publish this schedule? It will become visible to everyone on the main page.')) return;
+
+  const published = loadPublished();
+  published[selectedBuilderKey] = JSON.parse(JSON.stringify(draftData));
+  published[selectedBuilderKey]._publishedAt = new Date().toISOString();
+  savePublished(published);
+
+  showMsg('builder-msg', '✓ Schedule published! It\'s now live.', 'ok');
+  updateBuilderStatus();
+  closePreview();
+  renderArchive();
+}
+
+// ═══════════════════════════════════════════════════════════
+// ARCHIVE
+// ═══════════════════════════════════════════════════════════
+
+function renderArchive() {
+  const list = document.getElementById('archive-list');
+  const published = loadPublished();
+  const keys = Object.keys(published).sort().reverse();
+
+  if (!keys.length) {
+    list.innerHTML = `<div class="empty-state"><h3>No Archives</h3><p>Published schedules will appear here</p></div>`;
+    return;
+  }
+
+  list.innerHTML = keys.map(key => {
+    const data = published[key];
+    const [ky, km, kd] = key.split('-').map(Number);
+    const satDate = new Date(ky, km-1, kd);
+    const sunDate = new Date(ky, km-1, kd+1);
+    const publishedAt = data._publishedAt ? new Date(data._publishedAt).toLocaleString('en-GB') : 'Unknown';
+    const satSlots = Object.values(data.saturday?.assignment||{}).filter(v=>v&&v!=='UNASSIGNED').length;
+    const sunSlots = Object.values(data.sunday?.assignment||{}).filter(v=>v&&v!=='UNASSIGNED').length;
+
+    return `<div class="archive-card">
+      <div class="archive-date">${formatDate(satDate)} — ${formatDate(sunDate)}</div>
+      <div class="archive-meta">Published: ${publishedAt}<br>Sat: ${satSlots} assigned · Sun: ${sunSlots} assigned</div>
+      <span class="archive-status">✓ Live</span>
+      <div class="archive-actions">
+        <button class="btn-secondary" onclick="loadArchiveToBuilder('${key}')">Edit</button>
+        <button class="btn-danger" onclick="unpublishArchive('${key}')">Unpublish</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function loadArchiveToBuilder(key) {
+  showPage('builder');
+  // Switch to this weekend if it exists in the current two
+  const wk = weekends.find(w => w.key === key);
+  const tabs = document.querySelectorAll('#builder-weekend-tabs .weekend-chip');
+  if (wk) {
+    const idx = weekends.indexOf(wk);
+    tabs.forEach(b=>b.classList.remove('active'));
+    tabs[idx]?.classList.add('active');
+    selectBuilderWeekend(key, tabs[idx]);
+  }
+}
+
+function unpublishArchive(key) {
+  if (!confirm('Unpublish this schedule? It will no longer be visible on the main page.')) return;
+  const published = loadPublished();
+  delete published[key];
+  savePublished(published);
+  renderArchive();
+  updateBuilderStatus();
+}
+
+// ═══════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════
+
+function showMsg(elId, text, type) {
+  const el = document.getElementById(elId);
+  el.textContent = text;
+  el.className = 'status-msg ' + type;
+  el.style.display = 'inline-flex';
+  if (type === 'ok') setTimeout(() => { el.style.display='none'; }, 3500);
+}
+
+</script>
+</body>
+</html>
